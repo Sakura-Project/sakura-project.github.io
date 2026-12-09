@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sakura Client</title>
+  <meta name="description" content="Sakura, a 1.8.9 client for Minecraft: Java Edition, written from scratch. Not an official Minecraft product.">
+  <meta name="theme-color" content="#1a1238">
+  <link rel="icon" type="image/png" href="assets/blossom.png">
+  <style>
+    :root {
+      --night: #1a1238;
+      --text: #f8eef6;
+      --muted: #c9b6d6;
+      --pink: #ffb7d5;
+      --card: rgba(255, 255, 255, 0.055);
+      --line: rgba(255, 190, 220, 0.18);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--night);
+      color: var(--text);
+      font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    .hero {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      min-height: max(600px, min(92vh, 820px));
+      overflow: hidden;
+      background: url("assets/background.jpg") left top / cover no-repeat;
+    }
+    /* Wide screens: shift the sky so the whole moon fits beside the branch. */
+    @media (min-width: 900px) { .hero { background-position: 62% top; } }
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 180px;
+      background: linear-gradient(transparent, var(--night));
+    }
+    .wrap { width: 100%; max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+    .hero .wrap { position: relative; z-index: 2; padding-bottom: 88px; }
+
+    h1 {
+      margin: 0;
+      width: fit-content;
+      font-size: clamp(4.5rem, 15vw, 9rem);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      background: linear-gradient(#fff6fa 25%, #ffc2da);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 4px 0 rgba(60, 20, 80, 0.55)) drop-shadow(0 0 28px rgba(255, 150, 200, 0.35));
+    }
+    .tagline { max-width: 520px; margin: 8px 0 20px; line-height: 1.4; text-wrap: balance;font-size: clamp(1.15rem, 2.6vw, 1.6rem); color: #ffe3f0; text-shadow: 0 2px 8px rgba(30, 10, 50, 0.7); }
+    .chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 22px; padding: 0; list-style: none; }
+    .chips li {
+      padding: 6px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 999px;
+      background: rgba(40, 18, 70, 0.45);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .disclaimer {
+      display: inline-block;
+      margin: 0;
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: rgba(26, 14, 48, 0.78);
+      border: 1px solid var(--line);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .petals { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+    .petals img {
+      position: absolute;
+      top: -40px;
+      width: 22px;
+      opacity: 0.85;
+      animation: fall 14s linear infinite;
+    }
+    .petals img:nth-child(1) { left: 12%; animation-delay: -2s; }
+    .petals img:nth-child(2) { left: 28%; width: 16px; animation-duration: 18s; animation-delay: -11s; }
+    .petals img:nth-child(3) { left: 41%; width: 26px; animation-duration: 12s; animation-delay: -6s; }
+    .petals img:nth-child(4) { left: 55%; width: 15px; animation-duration: 20s; animation-delay: -4s; }
+    .petals img:nth-child(5) { left: 68%; animation-duration: 15s; animation-delay: -9s; }
+    .petals img:nth-child(6) { left: 82%; width: 18px; animation-duration: 17s; animation-delay: -13s; }
+    .petals img:nth-child(7) { left: 93%; width: 24px; animation-duration: 13s; animation-delay: -3s; }
+    @keyframes fall {
+      from { transform: translate(0, 0) rotate(0deg); }
+      to { transform: translate(-140px, 900px) rotate(420deg); }
+    }
+    @media (prefers-reduced-motion: reduce) { .petals { display: none; } }
+
+    main { padding: 24px 0 8px; }
+    section { margin-bottom: 64px; }
+    h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 8px; font-size: 1.6rem; color: var(--pink); }
+    h2 img { width: 30px; height: 30px; }
+    .lead { max-width: 640px; margin: 0 0 24px; color: var(--muted); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+    .card { padding: 20px 22px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+    .card h3 { margin: 0 0 4px; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+    .gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin-top: 20px; }
+    .gallery figure { margin: 0; }
+    .gallery .big { grid-column: 1 / -1; }
+    .gallery img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 14px; }
+    .gallery a:hover img, .gallery a:focus-visible img { border-color: var(--pink); }
+    .gallery figcaption { margin-top: 6px; color: var(--muted); font-size: 0.9rem; text-align: center; }
+    @media (max-width: 720px) { .gallery { grid-template-columns: 1fr; } }
+
+    .note { padding: 20px 22px; border: 1px solid var(--line); border-left: 4px solid var(--pink); border-radius: 12px; background: var(--card); }
+    .note p { margin: 0; }
+
+    footer { padding: 28px 0 40px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
+    footer p { margin: 0 0 6px; }
+    nav .wrap { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding-top: 8px; padding-bottom: 24px; }
+    nav a { padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--text); font-size: 0.9rem; text-decoration: none; }
+    nav a:hover, nav a:focus-visible { border-color: var(--pink); }
+    section { scroll-margin-top: 16px; }
+    .sub { margin: 36px 0 4px; font-size: 1.2rem; }
+    .gallery + .grid { margin-top: 20px; }
+    .gallery .natural img { width: auto; max-width: 100%; margin: 0 auto; }
+    kbd { padding: 1px 7px; border: 1px solid var(--line); border-radius: 6px; background: rgba(0, 0, 0, 0.25); font: 0.85em ui-monospace, Consolas, monospace; color: var(--text); }
+    code { color: var(--text); }
+    .keys { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 32px; margin: 0; }
+    .keys div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .keys dt { font-weight: 600; }
+    .keys dd { margin: 0; color: var(--muted); text-align: right; }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="petals" aria-hidden="true">
+      <img src="assets/petal.png" alt="">
+      <img src="assets/petal.png" alt="">
+      <img src="assets/petal.png" alt="">
+      <img src="assets/petal.png" alt="">
+      <img src="assets/petal.png" alt="">
+      <img src="assets/petal.png" alt="">
+      <img src="assets/petal.png" alt="">
+    </div>
+    <div class="wrap">
+      <h1>Sakura</h1>
+      <p class="tagline">A 1.8.9 client for Minecraft: Java Edition, grown from scratch</p>
+      <ul class="chips">
+        <li>Vulkan</li>
+        <li>OpenGL</li>
+        <li>MoltenVK</li>
+        <li>Built on RenGL</li>
+        <li>In development</li>
+      </ul>
+      <p class="disclaimer">NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.</p>
+    </div>
+  </header>
+
+  <nav aria-label="Features">
+    <div class="wrap">
+      <a href="#menus">Menus</a>
+      <a href="#game">In game</a>
+      <a href="#hud">HUD</a>
+      <a href="#chat">Chat</a>
+      <a href="#info-bar">Info bar</a>
+      <a href="#performance">Performance</a>
+      <a href="#themes">Themes</a>
+      <a href="#world">World mod</a>
+      <a href="#mods">Mods</a>
+      <a href="#controls">Controls</a>
+    </div>
+  </nav>
+
+  <main class="wrap">
+    <section id="menus">
+      <h2><img src="assets/blossom.png" alt="">Menus</h2>
+      <p class="lead">Sakura has its own menus, from the splash screen to the settings.</p>
+      <div class="gallery">
+        <figure class="big">
+          <a href="assets/sign-in.jpg"><img src="assets/sign-in.jpg" width="1600" height="900" loading="lazy" alt="Sakura's locked start screen, with buttons to sign in with Microsoft, open settings or quit"></a>
+          <figcaption>The first screen. Nothing can be joined until a Microsoft account that owns Minecraft: Java Edition is signed in</figcaption>
+        </figure>
+        <figure class="big">
+          <a href="assets/main-menu.jpg"><img src="assets/main-menu.jpg" width="1600" height="900" loading="lazy" alt="Sakura main menu with buttons for multiplayer, settings and quit"></a>
+          <figcaption>Main menu, once signed in</figcaption>
+        </figure>
+        <figure>
+          <a href="assets/server-list.jpg"><img src="assets/server-list.jpg" width="1600" height="900" loading="lazy" alt="Multiplayer server list"></a>
+          <figcaption>Server list</figcaption>
+        </figure>
+        <figure>
+          <a href="assets/settings.jpg"><img src="assets/settings.jpg" width="1600" height="900" loading="lazy" alt="Settings panel with video options"></a>
+          <figcaption>Settings</figcaption>
+        </figure>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>Sign in</h3><p>Sign in with Microsoft in your web browser, so Sakura never sees your password. The account is checked for Minecraft: Java Edition, and the multiplayer list stays locked until it is. There is no offline mode.</p></div>
+        <div class="card"><h3>Server list</h3><p>Each server with its icon, message of the day, player count and signal. Add, edit, delete and reorder entries, or connect directly to an address.</p></div>
+        <div class="card"><h3>Switching servers</h3><p>Open the list without leaving your game. You stay where you are until the next server lets you in.</p></div>
+        <div class="card"><h3>In-game menu</h3><p><kbd>Esc</kbd> lays the menu over the running game, with Back to game and Disconnect.</p></div>
+        <div class="card"><h3>Video</h3><p>Field of view, render distance, brightness, borderless fullscreen, VSync and a frame rate limit.</p></div>
+        <div class="card"><h3>Controls</h3><p>Mouse sensitivity and invert, and a key of your choice for each action. Shared keys are shown in red.</p></div>
+        <div class="card"><h3>Sound and scale</h3><p>Separate volumes for master, music, blocks and creatures, and a UI scale from 50% to 150%.</p></div>
+      </div>
+    </section>
+
+    <section id="game">
+      <h2><img src="assets/blossom.png" alt="">In the game</h2>
+      <p class="lead">Sakura plays 1.8.9 on its own code for networking, rendering, input and movement.</p>
+      <div class="gallery">
+        <figure class="big">
+          <a href="assets/in-game.jpg"><img src="assets/in-game.jpg" width="1600" height="900" loading="lazy" alt="Snowy landscape with Sakura's HUD"></a>
+          <figcaption>In game, with the mini-map, info bar, chat and performance monitor</figcaption>
+        </figure>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>World</h3><p>Block models and textures, smooth lighting, day and night, rain and snow, blended biome colors and flowing water.</p></div>
+        <div class="card"><h3>Creatures</h3><p>Players with their skins, mobs, the ender dragon and the wither, paintings, item frames and particles.</p></div>
+        <div class="card"><h3>Playing</h3><p>Breaking, placing, using and combat. Fishing, and riding boats, minecarts, horses and pigs.</p></div>
+        <div class="card"><h3>Inventories</h3><p>Inventory, creative inventory with search, chests, furnaces and crafting tables.</p></div>
+        <div class="card"><h3>Other screens</h3><p>Anvil, enchanting table, beacon, villager trading and sign writing.</p></div>
+        <div class="card"><h3>Scoreboards</h3><p>The server's sidebar, scores under names, team prefixes and suffixes on name tags, and boss health bars.</p></div>
+        <div class="card"><h3>Sound</h3><p>Sound effects and music.</p></div>
+        <div class="card"><h3>Resource packs</h3><p>1.8 packs as folders or zip files, including their fonts and crosshair.</p></div>
+        <div class="card"><h3>Views and screenshots</h3><p><kbd>F5</kbd> changes the view, <kbd>V</kbd> frees the camera while your character stays put, and <kbd>F2</kbd> takes a screenshot.</p></div>
+      </div>
+    </section>
+
+    <section id="hud">
+      <h2><img src="assets/blossom.png" alt="">HUD and mod menu</h2>
+      <p class="lead"><kbd>Right Shift</kbd> opens the mod menu over your game, to arrange the HUD and set up each part of it.</p>
+      <div class="gallery">
+        <figure>
+          <a href="assets/hud-editor.jpg"><img src="assets/hud-editor.jpg" width="1600" height="900" loading="lazy" alt="HUD editor with movable parts on screen"></a>
+          <figcaption>HUD editor</figcaption>
+        </figure>
+        <figure>
+          <a href="assets/mod-list.jpg"><img src="assets/mod-list.jpg" width="1600" height="900" loading="lazy" alt="Mod menu listing World, Chat, Armour, Scoreboard, Boss bar and Performance"></a>
+          <figcaption>Mods</figcaption>
+        </figure>
+        <figure>
+          <a href="assets/color-settings.jpg"><img src="assets/color-settings.jpg" width="1600" height="900" loading="lazy" alt="Look and color settings for the performance card"></a>
+          <figcaption>Colors for each part</figcaption>
+        </figure>
+        <figure>
+          <a href="assets/mod-profiles.jpg"><img src="assets/mod-profiles.jpg" width="1600" height="900" loading="lazy" alt="Profiles page of the mod menu"></a>
+          <figcaption>Profiles</figcaption>
+        </figure>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>Move and resize</h3><p>Drag parts anywhere and size them from half to three times. They snap into line, unless you hold <kbd>Ctrl</kbd>.</p></div>
+        <div class="card"><h3>What you can arrange</h3><p>Chat, armour, scoreboard, boss bar, performance monitor and anything a mod draws.</p></div>
+        <div class="card"><h3>Look of each part</h3><p>Follow the theme or pick its own colors, with a background and border you can turn on or off.</p></div>
+        <div class="card"><h3>Armour</h3><p>What each piece has left, colored by how worn it is, in colors you can change.</p></div>
+        <div class="card"><h3>Profiles</h3><p>Keep a setup for each way you play, with its own layout, mod choices, keys and performance monitor.</p></div>
+        <div class="card"><h3>Reset</h3><p>Put one part, its colors or the whole layout back the way it started.</p></div>
+      </div>
+      <h3 class="sub">Three HUD styles</h3>
+      <p class="lead"><kbd>F6</kbd> switches between Classic (above), Petal dock and Corners. Inventory windows change with the style.</p>
+      <div class="gallery">
+        <figure>
+          <a href="assets/style-petal-dock.jpg"><img src="assets/style-petal-dock.jpg" width="1600" height="900" loading="lazy" alt="HUD with hotbar, health and food in one dock"></a>
+          <figcaption>Petal dock</figcaption>
+        </figure>
+        <figure>
+          <a href="assets/style-corners.jpg"><img src="assets/style-corners.jpg" width="1600" height="900" loading="lazy" alt="HUD with labelled bars at the bottom left"></a>
+          <figcaption>Corners</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="chat">
+      <h2><img src="assets/blossom.png" alt="">Chat</h2>
+      <p class="lead">The chat has been rebuilt, both for reading what a server says and for writing back.</p>
+      <div class="gallery">
+        <figure class="big natural">
+          <a href="assets/chat.jpg"><img src="assets/chat.jpg" width="990" height="255" loading="lazy" alt="Chat box with colored messages and clickable buttons"></a>
+          <figcaption>Colored, clickable and wrapped messages, with text selected in the line being written</figcaption>
+        </figure>
+        <figure class="big">
+          <a href="assets/chat-settings.jpg"><img src="assets/chat-settings.jpg" width="1600" height="900" loading="lazy" alt="Chat settings for size, text scale, width and height"></a>
+          <figcaption>Chat size settings</figcaption>
+        </figure>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>Any color</h3><p>Full RGB colors and gradients, which also work in scoreboards, name tags, signs, item names and the server list.</p></div>
+        <div class="card"><h3>Clickable messages</h3><p>Open a link, run a command, fill in the message box or copy text. Links show their address and ask before opening.</p></div>
+        <div class="card"><h3>Hover and insert</h3><p>Point at part of a message to read more about it. Shift click a name to add it to your message.</p></div>
+        <div class="card"><h3>Editing</h3><p>Move by letter or word, select with the keyboard or mouse, and copy, cut, paste, undo and redo.</p></div>
+        <div class="card"><h3>History</h3><p>Long lines wrap inside the box. Scroll back through messages, and recall what you sent with the arrow keys.</p></div>
+        <div class="card"><h3>Completion</h3><p><kbd>Tab</kbd> completes names and commands, with a list of the choices.</p></div>
+        <div class="card"><h3>Your layout</h3><p>Move the chat, set its width, height and text size, and how tall it grows while you type.</p></div>
+      </div>
+    </section>
+
+    <section id="info-bar">
+      <h2><img src="assets/blossom.png" alt="">Info bar</h2>
+      <p class="lead">A server made for Sakura can show its own panel where the scoreboard sidebar would be.</p>
+      <div class="gallery">
+        <figure class="big natural">
+          <a href="assets/info-bar.jpg"><img src="assets/info-bar.jpg" width="348" height="288" loading="lazy" alt="Info bar panel with rank, coins, a countdown and a progress bar"></a>
+          <figcaption>Shown with sample data</figcaption>
+        </figure>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>Rows</h3><p>Text, headings, stats with a label and value, and progress bars in the server's own colors.</p></div>
+        <div class="card"><h3>Live timers</h3><p>Countdowns and count-up clocks run on the client, so the server sends them once.</p></div>
+        <div class="card"><h3>Updates</h3><p>The server can change or remove a single row without redrawing the panel.</p></div>
+        <div class="card"><h3>Fallback</h3><p>When the panel is taken down, the normal sidebar comes back.</p></div>
+      </div>
+    </section>
+
+    <section id="performance">
+      <h2><img src="assets/blossom.png" alt="">Performance monitoring</h2>
+      <p class="lead">A performance menu of Sakura's own. <kbd>F3</kbd> goes from off, to a small monitor, to the full detail view.</p>
+      <div class="gallery">
+        <figure class="big natural">
+          <a href="assets/monitor.jpg"><img src="assets/monitor.jpg" width="190" height="90" loading="lazy" alt="Small card with frame rate, frame time and a frame graph"></a>
+          <figcaption>The monitor</figcaption>
+        </figure>
+        <figure class="big">
+          <a href="assets/performance-detail.jpg"><img src="assets/performance-detail.jpg" width="1600" height="900" loading="lazy" alt="Detail view with frame, CPU, memory, GPU, world and server cards"></a>
+          <figcaption>Detail view</figcaption>
+        </figure>
+        <figure class="big">
+          <a href="assets/mod-settings.jpg"><img src="assets/mod-settings.jpg" width="1600" height="900" loading="lazy" alt="Switches for each reading on the performance card"></a>
+          <figcaption>Choose what the monitor shows</figcaption>
+        </figure>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>Monitor</h3><p>Frame rate, frame time, frame graph, 1% low, 1% high, longest frame, ping, server TPS and memory. Show only what you want.</p></div>
+        <div class="card"><h3>Colored by speed</h3><p>Green, amber and red show how each frame compares with your screen's refresh rate.</p></div>
+        <div class="card"><h3>Frames and CPU</h3><p>A longer frame graph, and where the client spends CPU time in each frame.</p></div>
+        <div class="card"><h3>Memory</h3><p>The whole client's memory, the Java heap, allocation rate, garbage collection and CPU use.</p></div>
+        <div class="card"><h3>GPU</h3><p>The graphics card, how long it works on each frame and the video memory in use.</p></div>
+        <div class="card"><h3>World and server</h3><p>Chunks, draw calls and entities; ping, TPS and traffic; your position and what you are looking at.</p></div>
+      </div>
+    </section>
+
+    <section id="themes">
+      <h2><img src="assets/blossom.png" alt="">Themes</h2>
+      <p class="lead">Change the colors, scenery and motion of the menus. The movable HUD parts follow the theme too.</p>
+      <div class="gallery">
+        <figure class="big">
+          <a href="assets/theme-screen.jpg"><img src="assets/theme-screen.jpg" width="1600" height="900" loading="lazy" alt="Theme screen listing seven themes"></a>
+          <figcaption>Theme screen with the built-in themes</figcaption>
+        </figure>
+        <figure>
+          <a href="assets/theme-midnight.jpg"><img src="assets/theme-midnight.jpg" width="1600" height="900" loading="lazy" alt="Main menu in the Midnight theme"></a>
+          <figcaption>Midnight</figcaption>
+        </figure>
+        <figure>
+          <a href="assets/theme-matcha.jpg"><img src="assets/theme-matcha.jpg" width="1600" height="900" loading="lazy" alt="Main menu in the Matcha theme"></a>
+          <figcaption>Matcha</figcaption>
+        </figure>
+        <figure>
+          <a href="assets/theme-crimson.jpg"><img src="assets/theme-crimson.jpg" width="1600" height="900" loading="lazy" alt="Main menu in the Crimson storm theme"></a>
+          <figcaption>Crimson storm</figcaption>
+        </figure>
+        <figure>
+          <a href="assets/theme-daylight.jpg"><img src="assets/theme-daylight.jpg" width="1600" height="900" loading="lazy" alt="Main menu in the Daylight theme"></a>
+          <figcaption>Daylight</figcaption>
+        </figure>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>Seven built in</h3><p>Spring night, Blue moon, Midnight, Matcha, Crimson storm, Neon and Daylight.</p></div>
+        <div class="card"><h3>Your own</h3><p>Change anything and you get your own copy, to rename or delete as you like.</p></div>
+        <div class="card"><h3>Accent and panels</h3><p>Solid, gradient, moving or rainbow accents; panel colors and opacity; corners, buttons and text.</p></div>
+        <div class="card"><h3>Background</h3><p>A picture, gradient, moving or solid backdrop, with stars, dots or electric effects and falling petals.</p></div>
+        <div class="card"><h3>Your artwork</h3><p>Drag your own pictures onto the theme, including an animated overlay that stays off until you turn it on.</p></div>
+      </div>
+    </section>
+
+    <section id="world">
+      <h2><img src="assets/blossom.png" alt="">World mod</h2>
+      <p class="lead">Built in, and written with the same API any mod uses.</p>
+      <div class="gallery">
+        <figure class="big natural">
+          <a href="assets/mini-map.jpg"><img src="assets/mini-map.jpg" width="280" height="318" loading="lazy" alt="Coordinates above a square mini-map"></a>
+          <figcaption>Coordinates and mini-map</figcaption>
+        </figure>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>Coordinates</h3><p>Where you are and which way you face.</p></div>
+        <div class="card"><h3>Mini-map</h3><p>The land around you, north at the top. <kbd>M</kbd> turns it on or off.</p></div>
+        <div class="card"><h3>Waypoints</h3><p><kbd>B</kbd> marks where you stand and <kbd>Delete</kbd> removes the one you look at. They are kept for each server and dimension.</p></div>
+      </div>
+    </section>
+
+    <section id="mods">
+      <h2><img src="assets/blossom.png" alt="">Mods</h2>
+      <p class="lead">Sakura has its own mod system. It needs neither Forge nor Fabric.</p>
+      <div class="grid">
+        <div class="card"><h3>Adding mods</h3><p>Put a mod's jar in the <code>mods</code> folder. It appears in the mod menu with its switches and keys.</p></div>
+        <div class="card"><h3>A small API</h3><p>Mods are written against Sakura's API, and declare what they use: the HUD, your position, the map or world markers.</p></div>
+        <div class="card"><h3>Trust</h3><p>A mod is a program running on your computer, so only install ones you trust.</p></div>
+      </div>
+    </section>
+
+    <section id="controls">
+      <h2><img src="assets/blossom.png" alt="">Controls</h2>
+      <p class="lead">The keys as they start. They can be changed in the settings or the mod menu.</p>
+      <dl class="keys">
+        <div><dt>W A S D, Space, Left Shift</dt><dd>Walk, jump, sneak</dd></div>
+        <div><dt>Left Ctrl, or W twice</dt><dd>Sprint</dd></div>
+        <div><dt>E</dt><dd>Inventory</dd></div>
+        <div><dt>Q</dt><dd>Drop an item</dd></div>
+        <div><dt>T or /</dt><dd>Chat or a command</dd></div>
+        <div><dt>Right Shift</dt><dd>Mod menu</dd></div>
+        <div><dt>F2</dt><dd>Screenshot</dd></div>
+        <div><dt>F3</dt><dd>Performance menu</dd></div>
+        <div><dt>F5</dt><dd>Change view</dd></div>
+        <div><dt>F6</dt><dd>HUD style</dd></div>
+        <div><dt>V</dt><dd>Free camera</dd></div>
+        <div><dt>M, B, Delete</dt><dd>Mini-map and waypoints</dd></div>
+      </dl>
+    </section>
+
+    <section id="client">
+      <h2><img src="assets/blossom.png" alt="">The client</h2>
+      <p class="lead">Written from the ground up in Java, with no Mojang code.</p>
+      <div class="grid">
+        <div class="card"><h3>Modern Java</h3><p>Runs on JDK 25.</p></div>
+        <div class="card"><h3>Modern graphics</h3><p>Vulkan and OpenGL, with MoltenVK support.</p></div>
+        <div class="card"><h3>Performance</h3><p>Designed for high frame rates from the first line.</p></div>
+        <div class="card"><h3>Fast input</h3><p>Supports 8,000 Hz mouse polling.</p></div>
+        <div class="card"><h3>Light on memory</h3><p>A low memory profile while you play.</p></div>
+        <div class="card"><h3>What it connects to</h3><p>Microsoft, Xbox and Minecraft services to sign you in, the servers you list or join, and Mojang's services for player skins and heads. Links open only when you agree.</p></div>
+      </div>
+    </section>
+
+    <section class="note">
+      <p><strong>To play</strong>, sign in with a Microsoft account that owns Minecraft: Java Edition.</p>
+      <p><strong>Sakura is made for Sakura-supported servers.</strong> Using it elsewhere may get you banned.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>Sakura is an independent project run by piitex, who is responsible for it.</p>
+      <p>Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft. Minecraft is a trademark of Microsoft.</p>
+    </div>
+  </footer>
+</body>
+</html>
